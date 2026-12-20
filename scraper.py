@@ -1,6 +1,9 @@
-﻿import re
+﻿import os
+import re
 import requests
 from bs4 import BeautifulSoup
+
+SCRAPER_API_KEY = os.getenv("SCRAPER_API_KEY")
 
 HEADERS = {
     "User-Agent": (
@@ -22,7 +25,13 @@ def _clean_price(text: str):
 
 def get_price(url: str):
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=15)
+        # Amazon ani Flipkart sathi ScraperAPI vapra (block avoid karnyasathi)
+        if ("amazon." in url or "amzn." in url or "flipkart.com" in url) and SCRAPER_API_KEY:
+            payload = {"api_key": SCRAPER_API_KEY, "url": url, "country_code": "in"}
+            resp = requests.get("https://api.scraperapi.com/", params=payload, timeout=60)
+        else:
+            resp = requests.get(url, headers=HEADERS, timeout=15)
+
         print(f"DEBUG: URL={url} | Status={resp.status_code} | Length={len(resp.text)}", flush=True)
         if resp.status_code != 200:
             return None

@@ -1,0 +1,85 @@
+﻿import os
+from dotenv import load_dotenv
+from telegram import Update
+from telegram.ext import Application, CommandHandler, ContextTypes
+from scraper import get_price
+import database
+
+load_dotenv()
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Namaskar! Product track karnyasathi commands vapra:\n"
+        "/track <url> <target_price>\n"
+        "/list - Active products bagha\n"
+        "/remove <id> - Tracking band kara"
+    )
+
+async def track(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if len(context.args) < 2:
+        await update.message.reply_text("Format: /track <url> <target_price>")
+        return
+    url = context.args[0]
+    try:
+        target_price = float(context.args[1])
+    except ValueError:
+        await update.message.reply_text("Target price fakt number madhe taka.")
+        return
+
+    current_price = get_price(url)
+    if current_price is None:
+        await update.message.reply_text("Price fetch nahi karta ali. Link check kara.")
+        return
+
+    database.add_product(update.effective_chat.id, url, target_price, current_price)
+    await update.message.reply_text(
+        f"✅ Tracking suru jhali!\nCurrent Price: {current_price}\nTarget Price: {target_price}"
+    )
+
+async def list_products(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    rows = database.get_user_products(update.effective_chat.id)
+    if not rows:
+        await update.message.reply_text("Tumche sadhya ekhi product track hot nahiye.")
+        return
+    msg = "📦 Tumche tracked products:\n\n"
+    for pid, url, target, last in rows:
+        msg += f"ID: {pid} | Target: {target} | Last: {last}\n{url}\n\n"
+    await update.message.reply_text(msg)
+
+async def remove(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text("Format: /remove <product_id>")
+        return
+    try:
+        pid = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("Valid ID number taka.")
+        return
+    if database.remove_product(pid, update.effective_chat.id):
+        await update.message.reply_text(f"🗑️ Product ID {pid} kadhun takla.")
+    else:
+        await update.message.reply_text("Product ID sapadla nahi.")
+
+async def check_all_prices(context: ContextTypes.DEFAULT_TYPE):
+    for item_id, chat_id, url, target_price in database.get_all_products():
+        current_price = get_price(url)
+        if current_price is not None and current_price <= target_price:
+            await context.bot.send_message(
+                chat_id=chat_id,
+                text=f"🚨 Price Drop Alert!\nCurrent: {current_price} (Target: {target_price})\nLink: {url}"
+            )
+
+def main():
+    database.init_db()
+    app = Application.builder().token(BOT_TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("track", track))
+    app.add_handler(CommandHandler("list", list_products))
+    app.add_handler(CommandHandler("remove", remove))
+    app.job_queue.run_repeating(check_all_prices, interval=3600, first=10)
+    print("Bot chalu ahe...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()

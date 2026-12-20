@@ -1,23 +1,69 @@
-﻿import requests
+﻿import re
+import requests
 from bs4 import BeautifulSoup
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-IN,en;q=0.9",
 }
 
-def get_price(url):
+def _clean_price(text: str):
+    if not text:
+        return None
+    # Remove currency symbols, commas, and spaces
+    cleaned = re.sub(r"[^\d.]", "", text.replace(",", ""))
     try:
-        response = requests.get(url, headers=HEADERS, timeout=10)
-        response.raise_for_status()
-        soup = BeautifulSoup(response.text, "html.parser")
-        
-        # Default test selector (books.toscrape.com sathi)
-        price_el = soup.find("p", class_="price_color")
-        if price_el:
-            price_text = price_el.text
-            clean_price = float("".join(c for c in price_text if c.isdigit() or c == "."))
-            return clean_price
+        return float(cleaned)
+    except ValueError:
+        return None
+
+def get_price(url: str):
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=15)
+        if resp.status_code != 200:
+            return None
+        soup = BeautifulSoup(resp.text, "html.parser")
+
+        # 1. Amazon.in / Amazon
+        if "amazon." in url or "amzn." in url:
+            selectors = [
+                "span.a-price-whole",
+                "#priceblock_ourprice",
+                "#priceblock_dealprice",
+                ".a-price .a-offscreen",
+            ]
+            for sel in selectors:
+                el = soup.select_one(sel)
+                if el:
+                    price = _clean_price(el.get_text())
+                    if price:
+                        return price
+
+        # 2. Flipkart
+        elif "flipkart.com" in url:
+            selectors = [
+                "div.Nx9bqj.CxhGGd",
+                "div._30jeq3._16Jk6d",
+                "div.Nx9bqj",
+            ]
+            for sel in selectors:
+                el = soup.select_one(sel)
+                if el:
+                    price = _clean_price(el.get_text())
+                    if price:
+                        return price
+
+        # 3. books.toscrape.com (Testing)
+        elif "books.toscrape.com" in url:
+            el = soup.select_one("p.price_color")
+            if el:
+                return _clean_price(el.get_text())
+
         return None
     except Exception as e:
-        print(f"Error fetching {url}: {e}")
+        print(f"Scraper error for {url}: {e}")
         return None

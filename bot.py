@@ -4,6 +4,8 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from scraper import get_price
 import database
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
@@ -70,7 +72,18 @@ async def check_all_prices(context: ContextTypes.DEFAULT_TYPE):
                 text=f"🚨 Price Drop Alert!\nCurrent: {current_price} (Target: {target_price})\nLink: {url}"
             )
 
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is running!")
+
+def start_health_server():
+    port = int(os.getenv("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    server.serve_forever()
 def main():
+    threading.Thread(target=start_health_server, daemon=True).start()
     database.init_db()
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))

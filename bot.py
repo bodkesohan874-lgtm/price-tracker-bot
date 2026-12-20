@@ -4,6 +4,7 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from scraper import get_price
 import database
+from database import init_db, add_product, get_user_products, get_all_products, update_price, delete_product
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -18,6 +19,39 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/remove <id> - Tracking band kara"
     )
 
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    help_text = (
+        "DropAlert Bot Commands:\n\n"
+        "/start - Bot suru kara\n"
+        "/track <url> <target_price> - Product chi price track kara\n"
+        "/list - Tumche tracked products bagha\n"
+        "/delete <id> - Tracking band karun product delete kara\n"
+        "/help - Hi madat yadi bagha"
+    )
+    await update.message.reply_text(help_text)
+
+
+async def delete_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if len(context.args) != 1:
+        await update.message.reply_text("Usage: /delete <product_id>\n(ID baghnyasathi /list pathva)")
+        return
+
+    try:
+        product_id = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("Krupaya valid number ID taka. Udaharan: /delete 1")
+        return
+
+    user_id = update.effective_user.id
+    products = get_user_products(user_id)
+    # Fakt tyach user cha product ahe ka te check kara
+    if not any(p["id"] == product_id for p in products):
+        await update.message.reply_text(f"ID {product_id} cha product sapadla nahi.")
+        return
+
+    delete_product(product_id)
+    await update.message.reply_text(f"Product ID {product_id} tracking madhun kadhun takla!")
+    
 async def track(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if len(context.args) < 2:
         await update.message.reply_text("Format: /track <url> <target_price>")
@@ -89,7 +123,8 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("track", track))
     app.add_handler(CommandHandler("list", list_products))
-    app.add_handler(CommandHandler("remove", remove))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(CommandHandler("delete", delete_command))
     app.job_queue.run_repeating(check_all_prices, interval=3600, first=10)
     print("Bot chalu ahe...")
     app.run_polling()

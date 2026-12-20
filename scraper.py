@@ -25,6 +25,7 @@ def get_price(url: str):
     try:
         resp = requests.get(url, headers=HEADERS, timeout=15)
         if resp.status_code != 200:
+            print(f"DEBUG: Price selector not found! Page title: {soup.title.string if soup.title else 'No title'}")
             return None
         soup = BeautifulSoup(resp.text, "html.parser")
 

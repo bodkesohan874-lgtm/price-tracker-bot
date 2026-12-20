@@ -48,15 +48,12 @@ def _main_menu_keyboard() -> InlineKeyboardMarkup:
 
 def _help_text() -> str:
     return (
-        "<b>🛠 DropAlert — Command Guide</b>\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "• <code>/start</code> — Open the main dashboard\n"
-        "• <code>/track &lt;url&gt; &lt;target&gt;</code> — Start tracking a product\n"
-        "• <code>/list</code> — View all your tracked items\n"
-        "• <code>/delete &lt;id&gt;</code> — Remove a tracked item\n"
-        "• <code>/help</code> — Show this command guide\n\n"
-        "<b>💡 Quick Example</b>\n"
-        "<code>/track https://www.amazon.in/dp/B0CHX1W1XY 65000</code>"
+        "<b>DropAlert Commands</b>\n\n"
+        "<code>/start</code> — Main menu\n"
+        "<code>/track &lt;url&gt; &lt;target&gt;</code> — Track a product\n"
+        "<code>/list</code> — View tracked products\n"
+        "<code>/delete &lt;id&gt;</code> — Remove a product\n"
+        "<code>/help</code> — Show commands"
     )
 
 
@@ -88,12 +85,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def track(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if len(context.args) < 2:
         await update.message.reply_text(
-            "<b>⚠️ Invalid Format</b>\n"
-            "Use: <code>/track &lt;url&gt; &lt;target_price&gt;</code>\n\n"
-            "<i>Example:</i>\n"
-            "<code>/track https://www.amazon.in/dp/B0CHX1W1XY 65000</code>",
+            "<b>Usage:</b> <code>/track &lt;url&gt; &lt;target_price&gt;</code>",
             parse_mode=ParseMode.HTML,
-            disable_web_page_preview=True,
         )
         return
 

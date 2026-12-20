@@ -53,12 +53,14 @@ def get_price(url: str):
                     if price:
                         return price
 
-        # 2. Flipkart
+       # 2. Flipkart
         elif "flipkart.com" in url:
             selectors = [
                 "div.Nx9bqj.CxhGGd",
                 "div._30jeq3._16Jk6d",
                 "div.Nx9bqj",
+                "div.hZ3P6w.bnqy13",
+                "div.hZ3P6w",
             ]
             for sel in selectors:
                 el = soup.select_one(sel)
@@ -66,6 +68,29 @@ def get_price(url: str):
                     price = _clean_price(el.get_text())
                     if price:
                         return price
+
+            # Fallback 1: Meta tag
+            meta_price = soup.select_one('meta[property="product:price:amount"]')
+            if meta_price and meta_price.get("content"):
+                price = _clean_price(meta_price["content"])
+                if price:
+                    return price
+
+            # Fallback 2: JSON-LD structured data
+            import json
+            for script in soup.find_all("script", type="application/ld+json"):
+                try:
+                    data = json.loads(script.string or "")
+                    items = data if isinstance(data, list) else [data]
+                    for item in items:
+                        if isinstance(item, dict) and "offers" in item:
+                            offers = item["offers"]
+                            if isinstance(offers, dict) and offers.get("price"):
+                                price = _clean_price(str(offers["price"]))
+                                if price:
+                                    return price
+                except Exception:
+                    continue
 
         # 3. books.toscrape.com (Testing)
         elif "books.toscrape.com" in url:

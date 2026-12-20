@@ -63,7 +63,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         '<i>Price monitoring for <a href="https://www.amazon.in">Amazon.in</a> & <a href="https://www.flipkart.com">Flipkart</a></i>\n'
         "<blockquote>Send a product link with your target price, and I'll notify you "
         "automatically whenever the price drops.</blockquote>\n"
-        "<code>/track <url> <target_price></code>"
+        "<code>/track &lt;url&gt; &lt;target_price&gt;</code>"
     )
     await update.message.reply_text(
         text,

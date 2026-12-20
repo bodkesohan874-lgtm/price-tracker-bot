@@ -1,4 +1,5 @@
-﻿import os
+﻿import json
+import os
 import re
 import requests
 from bs4 import BeautifulSoup
@@ -14,6 +15,7 @@ HEADERS = {
     "Accept-Language": "en-IN,en;q=0.9",
 }
 
+
 def _clean_price(text: str):
     if not text:
         return None
@@ -23,9 +25,10 @@ def _clean_price(text: str):
     except ValueError:
         return None
 
+
 def get_price(url: str):
     try:
-        # Amazon ani Flipkart sathi ScraperAPI vapra (block avoid karnyasathi)
+        # Use ScraperAPI for Amazon and Flipkart to avoid cloud IP blocking
         if ("amazon." in url or "amzn." in url or "flipkart.com" in url) and SCRAPER_API_KEY:
             payload = {"api_key": SCRAPER_API_KEY, "url": url, "country_code": "in"}
             resp = requests.get("https://api.scraperapi.com/", params=payload, timeout=60)
@@ -53,7 +56,7 @@ def get_price(url: str):
                     if price:
                         return price
 
-       # 2. Flipkart
+        # 2. Flipkart
         elif "flipkart.com" in url:
             selectors = [
                 "div.Nx9bqj.CxhGGd",
@@ -77,7 +80,6 @@ def get_price(url: str):
                     return price
 
             # Fallback 2: JSON-LD structured data
-            import json
             for script in soup.find_all("script", type="application/ld+json"):
                 try:
                     data = json.loads(script.string or "")
@@ -91,16 +93,15 @@ def get_price(url: str):
                                     return price
                 except Exception:
                     continue
+
             # Fallback 3: Regex for Indian Rupee price (e.g., ₹59,999 or ₹59999)
             matches = re.findall(r"₹\s?([\d,]{3,8})", resp.text)
             if matches:
-                print(f"DEBUG: Flipkart ₹ matches (first 5): {matches[:5]}", flush=True)
+                print(f"DEBUG: Flipkart INR matches (first 5): {matches[:5]}", flush=True)
                 for m in matches:
                     price = _clean_price(m)
                     if price and price > 100:
                         return price
-            else:
-                print(f"DEBUG: No ₹ symbol found in Flipkart HTML. Sample: {resp.text[:300]}", flush=True)
 
         # 3. books.toscrape.com (Testing)
         elif "books.toscrape.com" in url:

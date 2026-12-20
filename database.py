@@ -1,53 +1,40 @@
-﻿import sqlite3
+﻿import os
+from supabase import create_client, Client
 
-DB_NAME = "tracker.db"
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 def init_db():
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS products (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            chat_id INTEGER NOT NULL,
-            url TEXT NOT NULL,
-            target_price REAL NOT NULL,
-            last_price REAL
-        )
-    ''')
-    conn.commit()
-    conn.close()
+    # Supabase madhe table SQL Editor madhun adhi banavla ahe
+    pass
 
-def add_product(chat_id, url, target_price, last_price):
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    c.execute(
-        "INSERT INTO products (chat_id, url, target_price, last_price) VALUES (?, ?, ?, ?)",
-        (chat_id, url, target_price, last_price)
+def add_product(user_id: int, url: str, target_price: float, last_price: float):
+    supabase.table("tracked_products").insert({
+        "user_id": user_id,
+        "url": url,
+        "target_price": target_price,
+        "last_price": last_price,
+    }).execute()
+
+def get_user_products(user_id: int):
+    resp = (
+        supabase.table("tracked_products")
+        .select("*")
+        .eq("user_id", user_id)
+        .execute()
     )
-    conn.commit()
-    conn.close()
+    return resp.data
 
 def get_all_products():
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    c.execute("SELECT id, chat_id, url, target_price FROM products")
-    rows = c.fetchall()
-    conn.close()
-    return rows
+    resp = supabase.table("tracked_products").select("*").execute()
+    return resp.data
 
-def get_user_products(chat_id):
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    c.execute("SELECT id, url, target_price, last_price FROM products WHERE chat_id = ?", (chat_id,))
-    rows = c.fetchall()
-    conn.close()
-    return rows
+def update_price(product_id: int, new_price: float):
+    supabase.table("tracked_products").update({
+        "last_price": new_price
+    }).eq("id", product_id).execute()
 
-def remove_product(product_id, chat_id):
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    c.execute("DELETE FROM products WHERE id = ? AND chat_id = ?", (product_id, chat_id))
-    deleted = c.rowcount
-    conn.commit()
-    conn.close()
-    return deleted > 0
+def delete_product(product_id: int):
+    supabase.table("tracked_products").delete().eq("id", product_id).execute()

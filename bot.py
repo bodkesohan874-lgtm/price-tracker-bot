@@ -16,7 +16,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Namaskar! Product track karnyasathi commands vapra:\n"
         "/track <url> <target_price>\n"
         "/list - Active products bagha\n"
-        "/remove <id> - Tracking band kara"
+        "/delete <id> - Tracking band kara"
     )
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -79,8 +79,8 @@ async def list_products(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Tumche sadhya ekhi product track hot nahiye.")
         return
     msg = "📦 Tumche tracked products:\n\n"
-    for pid, url, target, last in rows:
-        msg += f"ID: {pid} | Target: {target} | Last: {last}\n{url}\n\n"
+    for p in rows:
+        msg += f"ID: {p['id']} | Target: {p['target_price']} | Last: {p['last_price']}\n{p['url']}\n\n"
     await update.message.reply_text(msg)
 
 async def remove(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -98,13 +98,15 @@ async def remove(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Product ID sapadla nahi.")
 
 async def check_all_prices(context: ContextTypes.DEFAULT_TYPE):
-    for item_id, chat_id, url, target_price in database.get_all_products():
-        current_price = get_price(url)
-        if current_price is not None and current_price <= target_price:
-            await context.bot.send_message(
-                chat_id=chat_id,
-                text=f"🚨 Price Drop Alert!\nCurrent: {current_price} (Target: {target_price})\nLink: {url}"
-            )
+    for p in database.get_all_products():
+        current_price = get_price(p["url"])
+        if current_price is not None:
+            database.update_price(p["id"], current_price)
+            if current_price <= p["target_price"]:
+                await context.bot.send_message(
+                    chat_id=p["user_id"],
+                    text=f"🚨 Price Drop Alert!\nCurrent: {current_price} (Target: {p['target_price']})\nLink: {p['url']}"
+                )
 
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):

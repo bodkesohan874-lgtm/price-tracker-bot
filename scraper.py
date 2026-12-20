@@ -14,7 +14,6 @@ HEADERS = {
 def _clean_price(text: str):
     if not text:
         return None
-    # Remove currency symbols, commas, and spaces
     cleaned = re.sub(r"[^\d.]", "", text.replace(",", ""))
     try:
         return float(cleaned)
@@ -24,9 +23,10 @@ def _clean_price(text: str):
 def get_price(url: str):
     try:
         resp = requests.get(url, headers=HEADERS, timeout=15)
+        print(f"DEBUG: URL={url} | Status={resp.status_code} | Length={len(resp.text)}", flush=True)
         if resp.status_code != 200:
-            print(f"DEBUG: Price selector not found! Page title: {soup.title.string if soup.title else 'No title'}")
             return None
+
         soup = BeautifulSoup(resp.text, "html.parser")
 
         # 1. Amazon.in / Amazon
@@ -64,7 +64,10 @@ def get_price(url: str):
             if el:
                 return _clean_price(el.get_text())
 
+        title = soup.title.string.strip() if soup.title and soup.title.string else "No title"
+        print(f"DEBUG: Price selector not found! Page title: {title}", flush=True)
         return None
+
     except Exception as e:
-        print(f"Scraper error for {url}: {e}")
+        print(f"Scraper error for {url}: {e}", flush=True)
         return None

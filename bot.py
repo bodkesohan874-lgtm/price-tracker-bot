@@ -60,11 +60,10 @@ def _help_text() -> str:
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = (
         "<b>⚡ Welcome to DropAlert</b>\n"
-        '<i>Price monitoring for <a href="https://www.amazon.in">Amazon.in</a> &amp; <a href="https://www.flipkart.com">Flipkart</a></i>\n'
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "Send a product link with your target price, and I'll notify you "
-        "automatically whenever the price drops.\n\n"
-        "<code>/track &lt;url&gt; &lt;target_price&gt;</code>"
+        '<i>Price monitoring for <a href="https://www.amazon.in">Amazon.in</a> & <a href="https://www.flipkart.com">Flipkart</a></i>\n'
+        "<blockquote>Send a product link with your target price, and I'll notify you "
+        "automatically whenever the price drops.</blockquote>\n"
+        "<code>/track <url> <target_price></code>"
     )
     await update.message.reply_text(
         text,

@@ -40,8 +40,8 @@ def _short_domain(url: str) -> str:
 def _main_menu_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("📦 My Tracked Products", callback_data="menu_list"),
-            InlineKeyboardButton("❓ Help Guide", callback_data="menu_help"),
+            InlineKeyboardButton("📦 My Products", callback_data="menu_list"),
+            InlineKeyboardButton("❓ Help", callback_data="menu_help"),
         ]
     ])
 
@@ -59,18 +59,16 @@ def _help_text() -> str:
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = (
-        "<b>⚡ Welcome to DropAlert</b>\n"
-        "<i>Smart price monitoring for Amazon.in &amp; Flipkart.</i>\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "Send a product link with your target price, and I'll notify you "
-        "automatically whenever the price drops.\n\n"
-        "<b>Quick Start:</b>\n"
+        "<b>⚡ DropAlert</b>\n"
+        "<i>Price tracking for Amazon India &amp; Flipkart</i>\n\n"
+        "Send a product link with your target price and get notified when it drops.\n\n"
         "<code>/track &lt;url&gt; &lt;target_price&gt;</code>"
     )
     await update.message.reply_text(
         text,
         parse_mode=ParseMode.HTML,
         reply_markup=_main_menu_keyboard(),
+        disable_web_page_preview=True,
     )
 
 

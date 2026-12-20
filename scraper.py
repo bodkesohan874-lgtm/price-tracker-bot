@@ -91,6 +91,16 @@ def get_price(url: str):
                                     return price
                 except Exception:
                     continue
+            # Fallback 3: Regex for Indian Rupee price (e.g., ₹59,999 or ₹59999)
+            matches = re.findall(r"₹\s?([\d,]{3,8})", resp.text)
+            if matches:
+                print(f"DEBUG: Flipkart ₹ matches (first 5): {matches[:5]}", flush=True)
+                for m in matches:
+                    price = _clean_price(m)
+                    if price and price > 100:
+                        return price
+            else:
+                print(f"DEBUG: No ₹ symbol found in Flipkart HTML. Sample: {resp.text[:300]}", flush=True)
 
         # 3. books.toscrape.com (Testing)
         elif "books.toscrape.com" in url:
